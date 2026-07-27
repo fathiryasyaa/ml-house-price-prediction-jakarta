@@ -62,8 +62,8 @@ Notebook lengkap bisa dilihat di:
 Kalau mau run locally dengan dataset sendiri:
 
 ```bash
-git clone https://github.com/fathiryasyaa/prediksi-harga-rumah-jakarta.git
-cd prediksi-harga-rumah-jakarta
+git clone https://github.com/fathiryasyaa/ml-house-price-prediction-jakarta.git
+cd ml-house-price-prediction-jakarta
 
 # Setup environment
 python -m venv venv
