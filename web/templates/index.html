@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prediksi Harga Rumah Jakarta</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+
+<div class="page">
+
+  <!-- ── Header ── -->
+  <header class="header">
+    <span class="header-icon">🏙️</span>
+    <h1>Prediksi Harga Rumah</h1>
+    <p>Estimasi harga properti di Jakarta menggunakan machine learning</p>
+  </header>
+
+  <hr class="divider" />
+
+  <!-- ── Model Badge ── -->
+  <div class="model-badge">
+    <span class="badge-dot"></span>
+    <span class="badge-label">Model Aktif</span>
+    <span class="badge-value">{{ nama_model }}</span>
+    <span class="badge-r2">R² {{ r2 }}</span>
+  </div>
+
+  <!-- ── Main Grid ── -->
+  <div class="main-grid">
+
+    <!-- Form -->
+    <section class="card">
+      <div class="card-title">
+        <span class="card-title-icon">📋</span>
+        Spesifikasi Rumah
+      </div>
+
+      <form id="prediksiForm">
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="luas_bangunan">Luas Bangunan (m²)</label>
+            <input type="number" id="luas_bangunan" name="luas_bangunan"
+                   min="1" step="1" placeholder="150" required />
+          </div>
+          <div class="form-group">
+            <label for="luas_tanah">Luas Tanah (m²)</label>
+            <input type="number" id="luas_tanah" name="luas_tanah"
+                   min="1" step="1" placeholder="120" required />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="kamar_tidur">Kamar Tidur</label>
+            <input type="number" id="kamar_tidur" name="kamar_tidur"
+                   min="0" step="1" placeholder="3" required />
+          </div>
+          <div class="form-group">
+            <label for="kamar_mandi">Kamar Mandi</label>
+            <input type="number" id="kamar_mandi" name="kamar_mandi"
+                   min="0" step="1" placeholder="2" required />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Garasi</label>
+            <div class="toggle-group">
+              <label class="toggle-option">
+                <input type="radio" name="garasi" value="1" />
+                🚗 Ada
+              </label>
+              <label class="toggle-option">
+                <input type="radio" name="garasi" value="0" checked />
+                ✖ Tidak Ada
+              </label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="kota">Lokasi Kota</label>
+            <select id="kota" name="kota" required>
+              {% for kota in kota_options %}
+              <option value="{{ kota }}">{{ kota }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-predict" id="submitBtn">
+          <span class="btn-icon">✦</span>
+          <span id="btnText">Prediksi Harga</span>
+          <span id="btnLoader" class="loader hidden"></span>
+        </button>
+
+      </form>
+    </section>
+
+    <!-- Hasil -->
+    <section class="card result-card">
+      <div class="card-title">
+        <span class="card-title-icon">💰</span>
+        Hasil Estimasi
+      </div>
+
+      <!-- Placeholder -->
+      <div class="result-placeholder" id="resultPlaceholder">
+        <div class="placeholder-icon">🏡</div>
+        <p>Isi spesifikasi rumah di sebelah kiri,<br/>lalu klik <strong>Prediksi Harga</strong></p>
+      </div>
+
+      <!-- Hasil sukses -->
+      <div class="result-content hidden" id="resultContent">
+        <div class="harga-box">
+          <div class="harga-label">Estimasi Harga</div>
+          <div class="harga-utama" id="hargaMiliar">—</div>
+          <div class="harga-sub"   id="hargaDetail">—</div>
+        </div>
+
+        <div class="result-summary" id="resultSummary"></div>
+
+        <div class="result-footer">
+          <span id="resultModel">—</span>
+          <span class="dot">·</span>
+          <span id="resultR2">—</span>
+        </div>
+      </div>
+
+      <!-- Error -->
+      <div class="result-error hidden" id="resultError">
+        <div class="error-icon">⚠️</div>
+        <p id="errorMsg">Terjadi kesalahan.</p>
+      </div>
+
+    </section>
+  </div>
+
+  <!-- ── Tabel Perbandingan ── -->
+  <section class="card eval-card">
+    <div class="card-title">
+      <span class="card-title-icon">📊</span>
+      Perbandingan Performa Model
+    </div>
+    <table class="eval-table">
+      <thead>
+        <tr>
+          <th>Model</th>
+          <th>R² Score</th>
+          <th>MAE</th>
+          <th>RMSE</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for nama, val in evaluasi.items() | sort(attribute='1.r2', reverse=True) %}
+        <tr class="{{ 'row-best' if nama == nama_model else '' }}">
+          <td>
+            {{ nama }}
+            {% if nama == nama_model %}
+            <span class="tag-best">Terbaik</span>
+            {% endif %}
+          </td>
+          <td>{{ "%.4f"|format(val.r2) }}</td>
+          <td>Rp {{ "{:,.0f}".format(val.mae) }}</td>
+          <td>Rp {{ "{:,.0f}".format(val.rmse) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <p class="page-footer">Prediksi Harga Rumah Jakarta · Machine Learning Project</p>
+
+</div>
+
+<script>
+  const form          = document.getElementById('prediksiForm');
+  const submitBtn     = document.getElementById('submitBtn');
+  const btnText       = document.getElementById('btnText');
+  const btnLoader     = document.getElementById('btnLoader');
+  const placeholder   = document.getElementById('resultPlaceholder');
+  const resultContent = document.getElementById('resultContent');
+  const resultError   = document.getElementById('resultError');
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    // Loading state
+    btnText.classList.add('hidden');
+    btnLoader.classList.remove('hidden');
+    submitBtn.disabled = true;
+    placeholder.classList.add('hidden');
+    resultContent.classList.add('hidden');
+    resultError.classList.add('hidden');
+
+    try {
+      const formData = new FormData(form);
+      const res  = await fetch('/predict', { method: 'POST', body: formData });
+      const data = await res.json();
+
+      if (!res.ok || data.error) {
+        document.getElementById('errorMsg').textContent = data.error || 'Terjadi kesalahan.';
+        resultError.classList.remove('hidden');
+      } else {
+        document.getElementById('hargaMiliar').textContent = data.harga_miliar;
+        document.getElementById('hargaDetail').textContent = data.harga_format;
+        document.getElementById('resultModel').textContent = 'Model: ' + data.model;
+        document.getElementById('resultR2').textContent    = 'R² = ' + data.r2;
+
+        const garasi = formData.get('garasi') === '1' ? 'Ada' : 'Tidak Ada';
+        document.getElementById('resultSummary').innerHTML =
+          `<span>🏗️ <strong>${formData.get('luas_bangunan')}</strong> m² bangunan</span>` +
+          `<span>🌿 <strong>${formData.get('luas_tanah')}</strong> m² tanah</span>` +
+          `<span>🛏️ <strong>${formData.get('kamar_tidur')}</strong> KT</span>` +
+          `<span>🚿 <strong>${formData.get('kamar_mandi')}</strong> KM</span>` +
+          `<span>🚗 Garasi: <strong>${garasi}</strong></span>` +
+          `<span>📍 <strong>${formData.get('kota')}</strong></span>`;
+
+        resultContent.classList.remove('hidden');
+      }
+    } catch {
+      document.getElementById('errorMsg').textContent = 'Gagal terhubung ke server.';
+      resultError.classList.remove('hidden');
+    } finally {
+      btnText.classList.remove('hidden');
+      btnLoader.classList.add('hidden');
+      submitBtn.disabled = false;
+    }
+  });
+</script>
+
+</body>
+</html>
